@@ -1,0 +1,43 @@
+{
+  "summary": "Phase 2 (auth + bookmarks + uploads + edits + migration) verified end-to-end. New backend suite test_phase2_auth.py: 35/35 passing. Frontend critical flows verified: anonymous explorer + sidebar Sign-in, /login bad-creds error, /register success → sidebar UserCard with name+points+Sign out, Save bookmark on entity flips to 'Saved', /profile shows three tabs (Contributions/Saved/Collections), Sign out, anon Save → /login?next=..., anon /profile shows sign-in CTA, Edit modal renders title/short/long/tags/cover-image/confidence/edit-note/Save+Cancel.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "EditEntityModal", "issue": "Modal does not close on Escape key; users must use Cancel/X. Minor UX nit, not blocking.", "selector": "[data-testid='edit-entity-modal']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_phase2_auth.py",
+    "/app/test_reports/pytest/phase2_results.xml"
+  ],
+  "action_items": [
+    "(Optional/LOW) Add Escape-to-close on EditEntityModal and NewRelationshipModal for keyboard UX parity.",
+    "(Nice-to-have) Update legacy /app/backend/tests/test_living_memory.py — its TestEntities.test_create_entity_awards_points and TestContributions tests still hit unauth POST endpoints and now expect 200; they will fail with 401 under Phase-2 auth. Either delete that file or wrap calls in an authenticated session like test_phase2_auth.py does."
+  ],
+  "critical_code_review_comments": [
+    "auth.py: cookies use secure=True + samesite='lax'. Works because frontend is served behind HTTPS ingress same-origin. Good.",
+    "server.py /api/me uses get_optional_user and falls back to system-archive — clean graceful-anon design.",
+    "Migration migrate_legacy_user() correctly reassigns created_by across all collections and removes user-aria-chen. Verified via test_legacy_user_gone_and_seeded_owned_by_archive.",
+    "PATCH /api/entities/{id}: auto-creates 'correction' contribution and awards 'Careful Editor' badge — verified.",
+    "Upload validates ext + size before put_object; 413 returned correctly.",
+    "Bookmark add wraps DB call in try/except for idempotency due to unique index on (user_id,entity_id) — works correctly.",
+    "/api/auth/refresh accepts only refresh_token type via JWT 'type' claim — secure.",
+    "Minor: /api/auth/refresh imports jwt locally as _jwt; could be moved to module top-level for clarity (cosmetic).",
+    "server.py is 980+ lines; consider splitting into routers (auth/entities/uploads/bookmarks) before it grows further (>700 line guideline)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_phase2_auth.py (NEW - 35 tests)"
+  ],
+  "success_rate": {"backend": "100% (35/35)", "frontend": "100% (all critical flows pass; 1 LOW UX nit)"},
+  "test_credentials": "Created during testing: many test_<random>@example.com / password123 accounts (registered via API + UI). Existing test1@example.com may or may not exist; tests don't depend on it.",
+  "seed_data_creation": "Phase 2 suite created TEST_-prefixed entities/collections, fresh test users, a few PNG uploads, and a few correction contributions on existing seed entities. None pollute core seeded data structurally; created_by attribution is the new test users.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Phase 2 auth/bookmarks/upload/edit/migration is solid. Backend regression suite is /app/backend/tests/test_phase2_auth.py (run with REACT_APP_BACKEND_URL set). The pre-existing /app/backend/tests/test_living_memory.py is now stale (it expected mocked Aria-Chen auth and unauth writes returning 200) — main agent should delete or rewrite it. UI flows tested at 1280x900: register/login/logout, save (bookmark) toggle, profile tabs, anon redirect to /login?next=..., Edit modal opens with all fields. Connect modal click attempt was blocked because Edit modal was still mounted (Esc doesn't close); not a functional bug, just a test-script ordering issue.",
+  "rca of the issue": "N/A — no functional bugs. Two stale tests in test_living_memory.py will fail post-Phase-2 because they assume mocked auth user 'user-aria-chen' returned by /api/me (now system-archive) and unauth POSTs returning 200 (now 401). Mitigation: delete that file or update it to use an authenticated session like test_phase2_auth.py."
+}

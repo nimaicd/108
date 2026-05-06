@@ -1,25 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Feather, BookOpenCheck, Quote, CalendarDays, Layers, PlusCircle } from "lucide-react";
-import { api } from "../lib/api";
+import {
+    ArrowLeft, Feather, BookOpenCheck, Quote, CalendarDays, Layers,
+    PlusCircle, Pencil, Link2,
+} from "lucide-react";
+import { api, fileUrl } from "../lib/api";
 import ConfidenceBadge from "../components/ConfidenceBadge";
 import EntityCard from "../components/EntityCard";
+import BookmarkButton from "../components/BookmarkButton";
+import EditEntityModal from "../components/EditEntityModal";
+import NewRelationshipModal from "../components/NewRelationshipModal";
 import { ENTITY_TYPE_LABEL, ENTITY_TYPE_ICON, TYPE_GRADIENTS } from "../lib/constants";
+import { useAuth } from "../lib/AuthContext";
 import { toast } from "sonner";
 
-function Section({ title, icon: Icon, children, testid }) {
+function Section({ title, icon: Icon, children, testid, action }) {
     return (
         <section className="mt-10" data-testid={testid}>
-            <div className="mb-4 flex items-center gap-2">
-                {Icon && <Icon className="h-4 w-4 text-brass" strokeWidth={1.5} />}
-                <h2 className="font-serif text-2xl text-ink">{title}</h2>
+            <div className="mb-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                    {Icon && <Icon className="h-4 w-4 text-brass" strokeWidth={1.5} />}
+                    <h2 className="font-serif text-2xl text-ink">{title}</h2>
+                </div>
+                {action}
             </div>
             {children}
         </section>
     );
 }
 
-function StoryForm({ entityId, onCreated }) {
+function StoryForm({ entityId, onCreated, requireAuth }) {
     const [open, setOpen] = useState(false);
     const [title, setTitle] = useState("");
     const [body, setBody] = useState("");
@@ -29,11 +39,14 @@ function StoryForm({ entityId, onCreated }) {
         if (!title.trim() || !body.trim()) return toast.error("Give it a title and a few lines.");
         setBusy(true);
         try {
-            const s = await api.createStory({ entity_id: entityId, title, body });
+            await api.createStory({ entity_id: entityId, title, body });
             toast.success("Thank you — story added.");
             setTitle(""); setBody(""); setOpen(false);
-            onCreated?.(s);
-        } catch { toast.error("Something went wrong."); }
+            onCreated?.();
+        } catch (e) {
+            if (e?.response?.status === 401) { requireAuth(); return; }
+            toast.error("Something went wrong.");
+        }
         finally { setBusy(false); }
     };
 
@@ -42,7 +55,7 @@ function StoryForm({ entityId, onCreated }) {
             <button
                 type="button"
                 className="lm-chip"
-                onClick={() => setOpen(true)}
+                onClick={() => requireAuth() && setOpen(true)}
                 data-testid="add-story-btn"
             >
                 <PlusCircle className="h-4 w-4" strokeWidth={1.5} />
@@ -79,8 +92,19 @@ function StoryForm({ entityId, onCreated }) {
 export default function EntityDetail() {
     const { slug } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [editing, setEditing] = useState(false);
+    const [connecting, setConnecting] = useState(false);
+    const isAuthed = Boolean(user) && user.id !== "system-archive";
+
+    const requireAuth = () => {
+        if (isAuthed) return true;
+        toast("Sign in to contribute.");
+        navigate(`/login?next=/entity/${slug}`);
+        return false;
+    };
 
     const load = () => {
         setLoading(true);
@@ -99,21 +123,20 @@ export default function EntityDetail() {
         );
     }
     if (!data) return null;
-    const { entity, related_by_type, stories, sources, collections, timeline } = data;
+    const { entity, related_by_type, stories, sources, collections, timeline, bookmarked } = data;
     const gradient = entity.gradient || TYPE_GRADIENTS[entity.type];
+    const heroImage = fileUrl(entity.image_url);
 
     return (
         <article className="min-h-screen" data-testid={`page-entity-${entity.slug}`}>
-            {/* Hero */}
             <div className="relative">
                 <div
                     className="relative h-[42vh] min-h-[280px] w-full overflow-hidden lg:h-[60vh]"
                     style={{
-                        backgroundImage: entity.image_url
-                            ? `url(${entity.image_url})`
+                        backgroundImage: heroImage
+                            ? `url(${heroImage})`
                             : `linear-gradient(135deg, ${gradient[0]} 0%, ${gradient[1]} 100%)`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
+                        backgroundSize: "cover", backgroundPosition: "center",
                     }}
                 >
                     <span
@@ -136,15 +159,12 @@ export default function EntityDetail() {
 
             <div className="mx-auto -mt-16 max-w-5xl px-5 pb-20 sm:px-8 lg:-mt-20">
                 <div className="rounded-3xl border border-linen bg-white p-6 shadow-glass sm:p-10">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <span className="lm-label">{ENTITY_TYPE_LABEL[entity.type]}</span>
                         <span className="text-graphite">·</span>
                         <ConfidenceBadge level={entity.confidence_level} />
                     </div>
-                    <h1
-                        className="mt-3 font-serif text-4xl leading-[1.05] text-ink sm:text-5xl lg:text-6xl"
-                        data-testid="entity-title"
-                    >
+                    <h1 className="mt-3 font-serif text-4xl leading-[1.05] text-ink sm:text-5xl lg:text-6xl" data-testid="entity-title">
                         {entity.title}
                     </h1>
                     {(entity.start_date || entity.end_date) && (
@@ -165,15 +185,38 @@ export default function EntityDetail() {
                     {entity.tags?.length > 0 && (
                         <div className="mt-5 flex flex-wrap gap-2">
                             {entity.tags.map((t) => (
-                                <span key={t} className="rounded-full bg-parchment px-3 py-1 text-xs text-graphite">
-                                    #{t}
-                                </span>
+                                <span key={t} className="rounded-full bg-parchment px-3 py-1 text-xs text-graphite">#{t}</span>
                             ))}
                         </div>
                     )}
+
+                    <div className="mt-6 flex flex-wrap items-center gap-2">
+                        <BookmarkButton
+                            entity={entity}
+                            bookmarked={bookmarked}
+                            onChange={(b) => setData({ ...data, bookmarked: b })}
+                        />
+                        <button
+                            type="button"
+                            className="lm-chip"
+                            onClick={() => requireAuth() && setEditing(true)}
+                            data-testid="edit-entity-btn"
+                        >
+                            <Pencil className="h-4 w-4" strokeWidth={1.5} />
+                            Edit
+                        </button>
+                        <button
+                            type="button"
+                            className="lm-chip"
+                            onClick={() => requireAuth() && setConnecting(true)}
+                            data-testid="new-rel-btn"
+                        >
+                            <Link2 className="h-4 w-4" strokeWidth={1.5} />
+                            Connect
+                        </button>
+                    </div>
                 </div>
 
-                {/* Timeline */}
                 {timeline.length > 0 && (
                     <Section title="Timeline" icon={CalendarDays} testid="section-timeline">
                         <ol className="relative space-y-4 border-l border-linen pl-6">
@@ -181,13 +224,9 @@ export default function EntityDetail() {
                                 <li key={ev.id} className="relative">
                                     <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-brass" />
                                     <Link to={`/entity/${ev.slug}`} className="block rounded-xl p-2 hover:bg-parchment/60" data-testid={`timeline-item-${ev.slug}`}>
-                                        <div className="text-xs uppercase tracking-[0.2em] text-graphite">
-                                            {ev.start_date}
-                                        </div>
+                                        <div className="text-xs uppercase tracking-[0.2em] text-graphite">{ev.start_date}</div>
                                         <div className="font-serif text-xl text-ink">{ev.title}</div>
-                                        {ev.short_description && (
-                                            <div className="text-sm text-graphite">{ev.short_description}</div>
-                                        )}
+                                        {ev.short_description && <div className="text-sm text-graphite">{ev.short_description}</div>}
                                     </Link>
                                 </li>
                             ))}
@@ -195,7 +234,6 @@ export default function EntityDetail() {
                     </Section>
                 )}
 
-                {/* Stories */}
                 <Section title="Stories & Reflections" icon={Feather} testid="section-stories">
                     <div className="space-y-4">
                         {stories.map((s) => (
@@ -207,14 +245,11 @@ export default function EntityDetail() {
                                 <p className="mt-2 leading-relaxed text-graphite">{s.body}</p>
                             </div>
                         ))}
-                        {stories.length === 0 && (
-                            <p className="italic text-graphite">No stories yet. Be the first.</p>
-                        )}
-                        <StoryForm entityId={entity.id} onCreated={load} />
+                        {stories.length === 0 && <p className="italic text-graphite">No stories yet. Be the first.</p>}
+                        <StoryForm entityId={entity.id} onCreated={load} requireAuth={requireAuth} />
                     </div>
                 </Section>
 
-                {/* Sources */}
                 <Section title="Sources" icon={Quote} testid="section-sources">
                     {sources.length === 0 ? (
                         <p className="italic text-graphite">No sources cited yet.</p>
@@ -228,9 +263,7 @@ export default function EntityDetail() {
                                             {s.author && (
                                                 <div className="text-sm text-graphite">{s.author}{s.publication_date ? ` · ${s.publication_date}` : ""}</div>
                                             )}
-                                            {s.citation_text && (
-                                                <div className="mt-1 text-xs text-graphite">{s.citation_text}</div>
-                                            )}
+                                            {s.citation_text && <div className="mt-1 text-xs text-graphite">{s.citation_text}</div>}
                                         </div>
                                         <ConfidenceBadge level={s.reliability_level} />
                                     </div>
@@ -240,7 +273,6 @@ export default function EntityDetail() {
                     )}
                 </Section>
 
-                {/* Related by type */}
                 <Section title="Connected" icon={BookOpenCheck} testid="section-related">
                     {Object.entries(related_by_type || {}).map(([type, items]) => (
                         items.length > 0 && (
@@ -253,26 +285,18 @@ export default function EntityDetail() {
                                     <h3 className="lm-label">{ENTITY_TYPE_LABEL[type] || type}</h3>
                                 </div>
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                    {items.map((r) => (
-                                        <EntityCard key={r.id} entity={r} />
-                                    ))}
+                                    {items.map((r) => <EntityCard key={r.id} entity={r} />)}
                                 </div>
                             </div>
                         )
                     ))}
                 </Section>
 
-                {/* Collections */}
                 {collections.length > 0 && (
                     <Section title="In Collections" icon={Layers} testid="section-collections">
                         <div className="flex flex-wrap gap-2">
                             {collections.map((c) => (
-                                <Link
-                                    key={c.id}
-                                    to={`/collections/${c.slug}`}
-                                    className="lm-chip"
-                                    data-testid={`collection-chip-${c.slug}`}
-                                >
+                                <Link key={c.id} to={`/collections/${c.slug}`} className="lm-chip" data-testid={`collection-chip-${c.slug}`}>
                                     {c.title}
                                 </Link>
                             ))}
@@ -280,15 +304,31 @@ export default function EntityDetail() {
                     </Section>
                 )}
 
-                <div className="mt-12 flex items-center justify-between rounded-3xl border border-linen bg-parchment/70 p-6">
+                <div className="mt-12 flex flex-col items-start gap-4 rounded-3xl border border-linen bg-parchment/70 p-6 sm:flex-row sm:items-center sm:justify-between">
                     <p className="max-w-xl text-sm text-graphite">
-                        Know something more about <span className="font-serif text-ink">{entity.title}</span>? Memory gets better when many minds hold it.
+                        Know something more about <span className="font-serif text-ink">{entity.title}</span>?
+                        Memory gets better when many minds hold it.
                     </p>
                     <Link to={`/contribute?entity=${entity.slug}`} className="lm-btn-primary" data-testid="cta-contribute">
                         Contribute
                     </Link>
                 </div>
             </div>
+
+            {editing && (
+                <EditEntityModal
+                    entity={entity}
+                    onClose={() => setEditing(false)}
+                    onSaved={load}
+                />
+            )}
+            {connecting && (
+                <NewRelationshipModal
+                    source={entity}
+                    onClose={() => setConnecting(false)}
+                    onCreated={load}
+                />
+            )}
         </article>
     );
 }

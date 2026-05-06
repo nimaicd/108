@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { TYPE_GRADIENTS } from "../lib/constants";
+import { fileUrl } from "../lib/api";
 
 /**
  * A circular entity node used in the honeycomb explorer.
@@ -13,7 +14,8 @@ export default function EntityCircle({
 }) {
     const navigate = useNavigate();
     const gradient = entity.gradient || TYPE_GRADIENTS[entity.type] || ["#EDE7D7", "#A79F88"];
-    const hasImage = Boolean(entity.image_url);
+    const imageUrl = fileUrl(entity.image_url);
+    const hasImage = Boolean(imageUrl);
 
     const handleClick = () => {
         if (onClick) onClick(entity);
@@ -40,7 +42,7 @@ export default function EntityCircle({
                 width: size,
                 height: size,
                 backgroundImage: hasImage
-                    ? `url(${entity.image_url})`
+                    ? `url(${imageUrl})`
                     : `linear-gradient(135deg, ${gradient[0]} 0%, ${gradient[1]} 100%)`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Layers, PlusCircle, X } from "lucide-react";
-import { api } from "../lib/api";
+import { api, fileUrl } from "../lib/api";
 import { toast } from "sonner";
 import { TYPE_GRADIENTS } from "../lib/constants";
+import { useAuth } from "../lib/AuthContext";
 
 function CollectionTile({ collection }) {
     const preview = collection.preview || [];
@@ -24,7 +25,7 @@ function CollectionTile({ collection }) {
                                 className="relative overflow-hidden"
                                 style={{
                                     backgroundImage: p?.image_url
-                                        ? `url(${p.image_url})`
+                                        ? `url(${fileUrl(p.image_url)})`
                                         : `linear-gradient(135deg, ${grad[0]} 0%, ${grad[1]} 100%)`,
                                     backgroundSize: "cover",
                                     backgroundPosition: "center",
@@ -94,6 +95,9 @@ function NewCollectionModal({ open, onClose, onCreated }) {
 }
 
 export default function Collections() {
+    const { user } = useAuth();
+    const nav = useNavigate();
+    const isAuthed = user && user.id !== "system-archive";
     const [cols, setCols] = useState([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
@@ -106,6 +110,15 @@ export default function Collections() {
             .finally(() => setLoading(false));
     };
     useEffect(load, []);
+
+    const handleNew = () => {
+        if (!isAuthed) {
+            toast("Sign in to start a collection.");
+            nav("/login?next=/collections");
+            return;
+        }
+        setModalOpen(true);
+    };
 
     return (
         <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8" data-testid="page-collections">
@@ -123,7 +136,7 @@ export default function Collections() {
                     </p>
                 </div>
                 <button
-                    onClick={() => setModalOpen(true)}
+                    onClick={handleNew}
                     className="lm-btn-primary shrink-0"
                     data-testid="new-collection-btn"
                 >

@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import ConfidenceBadge from "./ConfidenceBadge";
 import { ENTITY_TYPE_LABEL, TYPE_GRADIENTS } from "../lib/constants";
+import { fileUrl } from "../lib/api";
 
 export default function EntityCard({ entity, compact = false }) {
     const gradient = entity.gradient || TYPE_GRADIENTS[entity.type] || ["#EDE7D7", "#A79F88"];
+    const cover = fileUrl(entity.image_url);
     return (
         <Link
             to={`/entity/${entity.slug}`}
@@ -14,8 +16,8 @@ export default function EntityCard({ entity, compact = false }) {
                 <div
                     className="relative h-40 w-full overflow-hidden"
                     style={{
-                        backgroundImage: entity.image_url
-                            ? `url(${entity.image_url})`
+                        backgroundImage: cover
+                            ? `url(${cover})`
                             : `linear-gradient(135deg, ${gradient[0]} 0%, ${gradient[1]} 100%)`,
                         backgroundSize: "cover",
                         backgroundPosition: "center",

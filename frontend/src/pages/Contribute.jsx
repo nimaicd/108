@@ -4,6 +4,7 @@ import { PlusCircle, Feather, Quote, Link2, Edit3 } from "lucide-react";
 import { api } from "../lib/api";
 import { ENTITY_TYPES, CONFIDENCE } from "../lib/constants";
 import { toast } from "sonner";
+import { useAuth } from "../lib/AuthContext";
 
 const CONTRIBUTION_TYPES = [
     { value: "entity", label: "A new entity", icon: PlusCircle, hint: "A person, place, book, event, idea, object" },
@@ -16,6 +17,8 @@ const CONTRIBUTION_TYPES = [
 export default function Contribute() {
     const [params] = useSearchParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const isAuthed = user && user.id !== "system-archive";
     const [entities, setEntities] = useState([]);
 
     const [step, setStep] = useState(1);
@@ -33,6 +36,11 @@ export default function Contribute() {
     }, []);
 
     const submit = async () => {
+        if (!isAuthed) {
+            toast("Sign in to publish a contribution.");
+            navigate(`/login?next=/contribute`);
+            return;
+        }
         setBusy(true);
         try {
             if (type === "entity") {
