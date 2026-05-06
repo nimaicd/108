@@ -1,0 +1,130 @@
+{
+  "theme": "LIGHT",
+  "archetype": "Organic & Earthy",
+  "core_philosophy": "A living library and public archive. Calm, tactile, and enduring. Contrast the fluid, organic discovery of the Honeycomb Explorer with the structured, rigid, 'dossier-style' typography of the Entity Details.",
+  "colors": {
+    "background": "#F7F5F0",
+    "surface": "#FFFFFF",
+    "surface_elevated": "#F0ECE1",
+    "text_primary": "#2A2826",
+    "text_secondary": "#6C6861",
+    "border": "#E8E4D9",
+    "primary_accent": "#4A5D4E",
+    "primary_accent_hover": "#3B4A3E",
+    "brass_highlight": "#9B6A45",
+    "confidence_badges": {
+      "verified": { "bg": "#E6EDE8", "text": "#3B4A3E", "dot": "#4A5D4E" },
+      "likely": { "bg": "#F0F2E9", "text": "#5A6648", "dot": "#899974" },
+      "oral_testimony": { "bg": "#F5EFEA", "text": "#6B482D", "dot": "#9B6A45" },
+      "disputed": { "bg": "#F5E9E9", "text": "#753535", "dot": "#9C4E4E" },
+      "personal_reflection": { "bg": "#EBEFF2", "text": "#485A66", "dot": "#6B818C" },
+      "unknown": { "bg": "#EFEEEB", "text": "#615E58", "dot": "#A9A59C" }
+    }
+  },
+  "typography": {
+    "fonts": {
+      "heading": "'Instrument Serif', serif",
+      "body": "'DM Sans', sans-serif"
+    },
+    "scales": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight leading-none text-text_primary font-serif",
+      "h2": "text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight leading-tight text-text_primary font-serif",
+      "h3": "text-xl sm:text-2xl font-normal tracking-tight leading-snug text-text_primary font-serif",
+      "h4": "text-lg font-medium tracking-tight text-text_primary font-sans",
+      "body_lg": "text-lg leading-relaxed text-text_secondary font-sans",
+      "body": "text-base leading-relaxed text-text_secondary font-sans",
+      "body_sm": "text-sm leading-relaxed text-text_secondary font-sans",
+      "label": "text-xs tracking-[0.2em] uppercase font-bold text-text_secondary font-sans"
+    },
+    "rules": "Headings must always use the serif font (Instrument Serif) to evoke an editorial, archival feel. Body text, UI elements, and buttons use the sans-serif (DM Sans) for legibility and modern contrast."
+  },
+  "layout_spacing": {
+    "scale": "Generous. p-4, p-6, p-8, p-12. Avoid cramped layouts.",
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "border_radius": {
+      "sm": "rounded-sm",
+      "md": "rounded-md",
+      "lg": "rounded-2xl",
+      "full": "rounded-full"
+    },
+    "shadows": {
+      "soft": "shadow-[0_4px_20px_rgba(42,40,38,0.04)]",
+      "glass": "shadow-[0_8px_32px_rgba(42,40,38,0.08)]"
+    }
+  },
+  "visual_metaphor_honeycomb": {
+    "engine": "D3.js Force-directed graph OR custom React Canvas/Div absolute layout with zoom-pan (react-zoom-pan-pinch or similar).",
+    "circle_ratios": {
+      "focus": 1.0,
+      "ring_1": 0.72,
+      "ring_2": 0.52,
+      "ring_3": 0.37,
+      "outer": 0.27
+    },
+    "styling": "Circles should be pure rounded-full. Entities have background images with a soft gradient overlay (e.g. bg-gradient-to-t from-black/60 to-transparent) so names are legible. Empty/concept nodes use surface colors with subtle border. Hovering scales the circle slightly (scale-105)."
+  },
+  "components": {
+    "buttons": {
+      "primary": "rounded-full bg-primary_accent text-surface px-6 py-2.5 font-medium transition-all hover:bg-primary_accent_hover hover:-translate-y-[1px]",
+      "secondary": "rounded-full bg-surface border border-border text-text_primary px-6 py-2.5 font-medium transition-all hover:bg-surface_elevated"
+    },
+    "cards": {
+      "base": "bg-surface rounded-2xl border border-border p-6 shadow-soft",
+      "interactive": "hover:shadow-glass hover:-translate-y-1 transition-all duration-300"
+    },
+    "chips": {
+      "filter": "rounded-full border border-border bg-surface px-4 py-1.5 text-sm text-text_primary hover:bg-surface_elevated transition-colors"
+    },
+    "navigation": {
+      "mobile": "Fixed bottom tab bar. Glassmorphism: bg-white/80 backdrop-blur-xl border-t border-border pb-safe pt-2 px-4. Icons must be 1.5px stroke.",
+      "desktop": "Fixed left sidebar, 280px width, bg-background border-r border-border. Generous vertical spacing between links."
+    },
+    "confidence_indicator": "Rendered as a small pill. flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium. Includes a 6px x 6px colored dot based on the confidence_badges color dictionary."
+  },
+  "page_layouts": {
+    "explorer_home": "Full screen width/height. Hidden overflow. The Honeycomb grid takes up 100% of the space. Floating UI for search/filters on top with glassmorphism.",
+    "entity_detail": "Desktop: Split-pane. Left side (40%) is sticky, containing the hero image, title, and key metadata. Right side (60%) scrolls independently, containing the long-form story, timeline, and sources. Mobile: Stacked, image first, scrolling content below.",
+    "collections": "Pinterest/Are.na style masonry grid. Images dominate, text is secondary and subtle.",
+    "search": "Global overlay. Massive typography for the search input (text-4xl serif). Results grouped by entity type (People, Places, Books) in clean lists.",
+    "contribution_flow": "Step-by-step wizard. Clean, focused form using Shadcn UI components customized with our border-radius and colors. One major question per screen to reduce cognitive load.",
+    "profile": "Archival dossier style. Emphasize text and lists over heavy graphics. Badges look like physical ink stamps (use a subtle rotation and brass/ink colors)."
+  },
+  "motion": {
+    "hover_states": "Quick transitions (duration-200 ease-out). Elements should feel lightweight but grounded.",
+    "page_transitions": "Fade in with a subtle blur filter (blur-sm to blur-0) to mimic focusing a camera lens.",
+    "honeycomb_physics": "Continuous, very slow drifting movement (using D3 forces or CSS keyframes) to feel 'living'. Spring-based zoom/pan."
+  },
+  "icons": "lucide-react. Always use strokeWidth={1.5} for elegance. Never solid fill unless representing an active state.",
+  "media": {
+    "textures": [
+      {
+        "url": "https://images.unsplash.com/photo-1755540735819-107733f0be49",
+        "category": "background_texture",
+        "description": "Warm aged paper texture. Use as a fixed background with 5-10% opacity (mix-blend-multiply) to give the entire app a tactile, archival feel."
+      }
+    ],
+    "sample_entities": [
+      {
+        "url": "https://images.unsplash.com/photo-1777430926837-f226c651f9cf",
+        "category": "person_entity",
+        "description": "Vintage sepia portrait for a 'Person' entity in the honeycomb or detail page."
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1735188965472-8341a3102697",
+        "category": "place_entity",
+        "description": "Historical architecture detail for a 'Place' entity."
+      }
+    ]
+  },
+  "testing": {
+    "attributes": "All interactive elements (buttons, links, form inputs, tabs, filter chips, honeycomb nodes) MUST include a 'data-testid' attribute using kebab-case role-based naming (e.g., 'data-testid=\"filter-chip-people\"')."
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the color palette provided. DO NOT use generic Tailwind gray or slate. Use the exact hex codes or map them carefully in tailwind.config.js.",
+    "Implement the Honeycomb Explorer using a scalable approach. A 2D canvas/div approach with react-zoom-pan-pinch is recommended if D3 is too heavy, but absolute positioning based on calculated orbits is required to hit the exact ratios (1.0, 0.72, 0.52, 0.37, 0.27).",
+    "For the Entity Detail page, prioritize typography. Use the Instrument Serif font for all headings. Ensure leading is tight for headings and relaxed for body text.",
+    "Do not use Shadcn 'Card' wrappers blindly. Build the layout using semantic HTML (section, article) and apply the 'components.cards.base' Tailwind classes directly to allow for asymmetrical design.",
+    "Use standard HTML data-testid attributes everywhere for testing.",
+    "Ensure the mobile navigation bar uses the glassmorphism blur effect and sits fixed at the bottom, above the safe area."
+  ]
+}
