@@ -34,6 +34,8 @@ export const api = {
     createCollection: (body) => http.post("/collections", body).then((r) => r.data),
     addCollectionItem: (cid, body) =>
         http.post(`/collections/${cid}/items`, body).then((r) => r.data),
+    reorderCollection: (cid, entity_ids) =>
+        http.patch(`/collections/${cid}/reorder`, { entity_ids }).then((r) => r.data),
     createStory: (body) => http.post("/stories", body).then((r) => r.data),
     createSource: (body) => http.post("/sources", body).then((r) => r.data),
     createRelationship: (body) => http.post("/relationships", body).then((r) => r.data),

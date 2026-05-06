@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration 4 — Drag-and-drop reorder for collection items. Backend reorder endpoint and frontend edit-mode flow verified end-to-end. Backend test_reorder.py: 6/6 passing (auth gate, 404, full reverse, partial list, unknown ids, empty list). Frontend: anon static grid + login redirect, authenticated edit-mode toggle, Cancel, drag-and-drop reorder, Done save, toast, persistence across reload all green.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "PATCH /api/collections/{cid}/reorder",
+        "issue": "Order of entities NOT specified in payload but still belonging to the collection is non-deterministic. Backend reads collection_items via strip() with no sort, so unspecified entities are appended in MongoDB natural (insertion) order rather than their current displayed/position order. Not user-visible today (UI always sends the full list), but a subtle contract bug if any caller starts sending partial lists. Fix: sort items by 'position' before appending the rest -> items = await db.collection_items.find({'collection_id': cid}, {'_id':0}).sort('position', 1).to_list(...)."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_reorder.py",
+    "/app/test_reports/pytest/reorder_results.xml"
+  ],
+  "action_items": [
+    "(LOW) Sort collection_items by position in PATCH /api/collections/{cid}/reorder before appending unspecified entities, to make partial-list reorders deterministic. One-line fix in server.py reorder_collection."
+  ],
+  "critical_code_review_comments": [
+    "server.py reorder_collection correctly auth-gates via Depends(get_current_user), 404s on missing collection, ignores unknown entity_ids, and updates collection_items.position individually. Behaviour verified.",
+    "Minor: items fetched via strip() are unsorted (MongoDB natural order), so the 'append rest at the end' branch is non-deterministic in ordering. Sort by position to fix.",
+    "Frontend CollectionDetail.jsx state machine (editMode/order/savedOrder/savingReorder) is clean. Cancel restores savedOrder; Save calls api.reorderCollection then load() to refetch. Good.",
+    "Sensors are correctly configured: PointerSensor distance:5, TouchSensor delay:200/tolerance:6, KeyboardSensor.",
+    "Drag handle is the only listener-bearing element, so EntityCard taps still work — good UX choice.",
+    "All required data-testids present: collection-edit-mode-btn, collection-cancel-reorder-btn, collection-save-reorder-btn, reorder-hint, sortable-grid, sortable-item-{slug}, drag-handle-{slug}.",
+    "401 from saveOrder correctly redirects to /login?next=... with toast.",
+    "server.py is now 1008 lines — restating the iteration-3 recommendation: split into routers (auth/entities/collections/uploads/bookmarks)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_reorder.py (NEW - 6 tests)",
+    "/app/test_reports/pytest/reorder_results.xml (NEW)"
+  ],
+  "success_rate": {
+    "backend": "100% (6/6 reorder tests; previous 35/35 phase2 still valid)",
+    "frontend": "100% (all 11 review checks pass)"
+  },
+  "test_credentials": "Created during this run: ui_reorder_<random>@example.com / password123 (registered via /register UI)",
+  "seed_data_creation": "No new seed data. Tests transiently reorder the 'lives-well-lived' collection (8 entities) and restore the original order at the end of each test. Final state: the UI test left the collection with 'jane-goodall, mary-oliver, fred-rogers' as the first three (the saved drag operation) — main agent may re-run the backend test to restore, or seed reset. Original-original order is now slightly shuffled but no entities lost.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iteration 4 reorder is solid. Backend regression: /app/backend/tests/test_reorder.py (6 tests). Auth regression: /app/backend/tests/test_phase2_auth.py (35 tests). Both run with REACT_APP_BACKEND_URL set. The collection 'lives-well-lived' (id a3659f74-0094-4c0a-a835-c2c446b1ba66) is the canonical reorder fixture — has 8 entities. Frontend testids verified live; @dnd-kit pointer drag works via mouse.move/down/up with steps>=5 and crossing distance:5 threshold. Toast text is exactly 'New order saved.'.",
+  "rca of the issue": "N/A — only one LOW-priority observation: server reorder_collection iterates collection_items in MongoDB natural order (no .sort), so the 'rest' entities (unspecified in payload) are appended in insertion-order rather than current-position order. The frontend never sends a partial list (it serializes the full reordered array), so this never bites end users today. Mitigation: add .sort('position', 1) when reading items in reorder_collection."
+}
