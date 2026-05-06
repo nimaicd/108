@@ -755,10 +755,10 @@ async def reorder_collection(cid: str, payload: CollectionReorder, user=Depends(
     c = await db.collections.find_one({"id": cid}, {"_id": 0})
     if not c:
         raise HTTPException(404, "Collection not found")
-    items = await strip("collection_items", {"collection_id": cid})
+    items = await db.collection_items.find(
+        {"collection_id": cid}, {"_id": 0}
+    ).sort("position", 1).to_list(length=10000)
     items_by_eid = {i["entity_id"]: i for i in items}
-    # Apply new positions only for entities that are actually in this collection;
-    # ignore unknown ids; keep any not-listed entities at the end of the list.
     listed = [eid for eid in payload.entity_ids if eid in items_by_eid]
     rest = [i["entity_id"] for i in items if i["entity_id"] not in set(listed)]
     new_order = listed + rest
