@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { CONFIDENCE } from "../lib/constants";
 import { api } from "../lib/api";
@@ -14,6 +14,12 @@ export default function EditEntityModal({ entity, onClose, onSaved }) {
     const [editNote, setEditNote] = useState("");
     const [tagsInput, setTagsInput] = useState((entity.tags || []).join(", "));
     const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        const onKey = (e) => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [onClose]);
 
     const submit = async () => {
         setBusy(true);

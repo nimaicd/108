@@ -21,6 +21,12 @@ export default function NewRelationshipModal({ source, onClose, onCreated }) {
             setAllEntities(es.filter((e) => e.id !== source.id)));
     }, [source.id]);
 
+    useEffect(() => {
+        const onKey = (e) => { if (e.key === "Escape") onClose(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [onClose]);
+
     const submit = async () => {
         const target = allEntities.find((e) => e.slug === targetSlug);
         if (!target) return toast.error("Pick an entity to connect to.");
