@@ -5,7 +5,7 @@ import { api } from "../lib/api";
 import Honeycomb from "../components/Honeycomb";
 import { ENTITY_TYPES } from "../lib/constants";
 import {
-    Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger,
+    Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
 } from "../components/ui/sheet";
 import { toast } from "sonner";
 
@@ -151,6 +151,9 @@ export default function Explorer() {
                     <SheetContent side="bottom" className="rounded-t-3xl border-linen bg-paper">
                         <SheetHeader className="text-left">
                             <SheetTitle className="font-serif text-2xl text-ink">Show only</SheetTitle>
+                            <SheetDescription className="text-sm text-graphite">
+                                Choose an entity type to bring forward in the field.
+                            </SheetDescription>
                         </SheetHeader>
                         <div className="mt-5 grid grid-cols-2 gap-2 pb-2 sm:grid-cols-3" data-testid="filter-sheet-grid">
                             {ENTITY_TYPES.map((t) => (
